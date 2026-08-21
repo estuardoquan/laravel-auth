@@ -187,7 +187,9 @@ trait InstallsInertiaStacks
             $this->installInertiaVueSsrStack();
         }
 
-        if ($this->option('container')) {
+        if ($this->option('proxy')) {
+            $this->configureProxy();
+        } elseif ($this->option('container')) {
             $this->configureContainer();
         }
 

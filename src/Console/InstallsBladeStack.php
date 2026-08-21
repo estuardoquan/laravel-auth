@@ -74,7 +74,9 @@ trait InstallsBladeStack
             $this->replaceInFile("import './bootstrap';", '', resource_path('js/app.js'));
         }
 
-        if ($this->option('container')) {
+        if ($this->option('proxy')) {
+            $this->configureProxy();
+        } elseif ($this->option('container')) {
             $this->configureContainer();
         }
 

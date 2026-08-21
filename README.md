@@ -47,6 +47,7 @@ php artisan laravel-auth:install vue --typescript --container --https --dark
 | `--eslint`     | `vue`      | Publishes `.eslintrc.cjs` and `.prettierrc`, and adds a `lint` script     |
 | `--https`      | both       | Adds `vite-plugin-https` and rewrites `vite.config.js` around it          |
 | `--container`  | both       | Adds a `server` block to `vite.config.js` for a containerized dev server  |
+| `--proxy`      | both       | Everything `--container` does, plus HMR, CORS and `trustProxies` wiring   |
 | `--pest`       | both       | Publishes Pest tests instead of PHPUnit tests                             |
 | `--composer`   | both       | Absolute path to the Composer binary                                      |
 
@@ -61,22 +62,65 @@ components from `stubs/inertia-vue-ts`, and `resources/js/types`.
 asynchronously. On its own it leaves `path` commented out, so the plugin runs with its
 defaults: `site.crt` and `site.key` under `/var/local/ssl`.
 
-`--container` inserts a `server` block above the plugin list:
+`--container` inserts a `server` block above the plugin list, so the dev server binds
+outside the container's loopback interface:
+
+```js
+    server: {
+        host: true,
+        port: 5173,
+    },
+```
+
+`--proxy` is a superset of `--container`: it emits the same `server` block, and adds the
+HMR and CORS entries inside it. The relationship is one-way — `--proxy` implies
+`--container`, `--container` does not imply `--proxy`. Passing both is redundant and
+produces exactly the same output as `--proxy` alone:
 
 ```js
     server: {
         host: true,
         port: 5173,
         hmr: {
-            host: process.env.VITECONFIG_HMR_HOST,
-            clientPort: process.env.VITECONFIG_HMR_CLIENTPORT,
+            host: process.env.VCONF_HMR_HOST,
+            clientPort: process.env.VCONF_HMR_CLIENTPORT,
         },
+        // No need to set up CORS if APP_URL is set in .env
+        // cors: {
+        //     origin: [],
+        // },
     },
 ```
 
-Combined with `--https`, it also uncomments the plugin's `path` and points it at
-`process.env.VITECONFIG_HTTPS_PATH`, since the certificates live outside the container
-image. The two flags are independent of each other's order.
+The `cors` block ships commented out on purpose. `laravel-vite-plugin` derives
+`server.cors.origin` from `APP_URL`, and a value written here would take precedence over
+it — an empty `origin` array would block every origin rather than fall back to `APP_URL`.
+It is there as a starting point for the case where `APP_URL` is not enough.
+
+`--proxy` also patches `bootstrap/app.php`, adding a `$proxy_headers` bitmask and a
+`trustProxies` call inside `withMiddleware()`, so the app reads the `X-Forwarded-*`
+headers set by whatever proxy fronts it:
+
+```php
+    ->withMiddleware(function (Middleware $middleware): void {
+        $proxy_headers = Request::HEADER_X_FORWARDED_FOR
+            | Request::HEADER_X_FORWARDED_HOST
+            | Request::HEADER_X_FORWARDED_PORT
+            | Request::HEADER_X_FORWARDED_PROTO
+            | Request::HEADER_X_FORWARDED_AWS_ELB;
+
+        $middleware->trustProxies(at: '*', headers: $proxy_headers);
+    })
+```
+
+`use Illuminate\Http\Request;` is added if it is not already imported. The
+`trustProxies` call is anchored on the `//` placeholder Laravel ships in the
+`withMiddleware()` body — an app that has already removed it gets `$proxy_headers`
+but no `trustProxies` call.
+
+Combined with `--https`, either flag uncomments the plugin's `path` and points it at
+`process.env.VCONF_HTTPS_PATH`, since the certificates live outside the container image.
+The flags are independent of each other's order.
 
 ## Pages published by the Vue stack
 

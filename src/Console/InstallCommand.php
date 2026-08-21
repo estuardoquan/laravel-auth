@@ -38,6 +38,7 @@ class InstallCommand extends Command implements PromptsForMissingInput
                             {--eslint : Indicates if ESLint with Prettier should be installed}
                             {--https : Indicates if the Vite dev server should be served over HTTPS}
                             {--container : Indicates if the Vite dev server should be exposed for a containerized environment}
+                            {--proxy : Indicates if the application is served behind a reverse proxy, implies --container}
                             {--composer=global : Absolute path to the Composer binary which should be used to install packages}';
 
     /**
@@ -331,8 +332,8 @@ class InstallCommand extends Command implements PromptsForMissingInput
             base_path('vite.config.js')
         );
 
-        $path = $this->option('container')
-            ? '            path: process.env.VITECONFIG_HTTPS_PATH,'
+        $path = $this->option('container') || $this->option('proxy')
+            ? '            path: process.env.VCONF_HTTPS_PATH,'
             : "            // path: '/var/local/ssl',";
 
         $this->replaceInFile(
@@ -352,19 +353,90 @@ class InstallCommand extends Command implements PromptsForMissingInput
      */
     protected function configureContainer()
     {
+        $server = '    server: {' . PHP_EOL
+            . '        host: true,' . PHP_EOL
+            . '        port: 5173,' . PHP_EOL;
+
+        if ($this->option('proxy')) {
+            $server .= '        hmr: {' . PHP_EOL
+                . '            host: process.env.VCONF_HMR_HOST,' . PHP_EOL
+                . '            clientPort: process.env.VCONF_HMR_CLIENTPORT,' . PHP_EOL
+                . '        },' . PHP_EOL
+                . '        // No need to set up CORS if APP_URL is set in .env' . PHP_EOL
+                . '        // cors: {' . PHP_EOL
+                . '        //     origin: [],' . PHP_EOL
+                . '        // },' . PHP_EOL;
+        }
+
+        $server .= '    },' . PHP_EOL;
+
         $this->replaceInFile(
             '    plugins: [',
-            '    server: {' . PHP_EOL
-                . '        host: true,' . PHP_EOL
-                . '        port: 5173,' . PHP_EOL
-                . '        hmr: {' . PHP_EOL
-                . '            host: process.env.VITECONFIG_HMR_HOST,' . PHP_EOL
-                . '            clientPort: process.env.VITECONFIG_HMR_CLIENTPORT,' . PHP_EOL
-                . '        },' . PHP_EOL
-                . '    },' . PHP_EOL
-                . '    plugins: [',
+            $server . '    plugins: [',
             base_path('vite.config.js')
         );
+    }
+
+    /**
+     * Configure the application to run behind a reverse proxy.
+     *
+     * @return void
+     */
+    protected function configureProxy()
+    {
+        $this->configureTrustProxies();
+
+        $this->configureContainer();
+    }
+
+    /**
+     * Configure the trusted proxies for a containerized environment.
+     *
+     * @return void
+     */
+    protected function configureTrustProxies()
+    {
+        $bootstrapApp = file_get_contents(base_path('bootstrap/app.php'));
+
+        if (Str::contains($bootstrapApp, '$proxy_headers')) {
+            return;
+        }
+
+        if (! Str::contains($bootstrapApp, 'use Illuminate\Http\Request;')) {
+            $bootstrapApp = str_replace(
+                'use Illuminate\Foundation\Configuration\Middleware;',
+                'use Illuminate\Foundation\Configuration\Middleware;' . PHP_EOL . 'use Illuminate\Http\Request;',
+                $bootstrapApp,
+            );
+        }
+
+        $headers = '        $proxy_headers = Request::HEADER_X_FORWARDED_FOR' . PHP_EOL
+            . '            | Request::HEADER_X_FORWARDED_HOST' . PHP_EOL
+            . '            | Request::HEADER_X_FORWARDED_PORT' . PHP_EOL
+            . '            | Request::HEADER_X_FORWARDED_PROTO' . PHP_EOL
+            . '            | Request::HEADER_X_FORWARDED_AWS_ELB;';
+
+        $stubs = [
+            '->withMiddleware(function (Middleware $middleware) {',
+            '->withMiddleware(function (Middleware $middleware): void {',
+        ];
+
+        $bootstrapApp = str_replace(
+            $stubs,
+            collect($stubs)->transform(
+                fn($stub) => $stub . PHP_EOL . $headers . PHP_EOL . PHP_EOL
+            )->all(),
+            $bootstrapApp,
+        );
+
+        $bootstrapApp = str_replace(
+            '        //' . PHP_EOL . '    })' . PHP_EOL . '    ->withExceptions(',
+            "        \$middleware->trustProxies(at: '*', headers: \$proxy_headers);" . PHP_EOL
+                . PHP_EOL . '        //' . PHP_EOL . '    })' . PHP_EOL . '    ->withExceptions(',
+            $bootstrapApp,
+        );
+
+        file_put_contents(base_path('bootstrap/app.php'), $bootstrapApp);
     }
 
     /**
@@ -467,6 +539,7 @@ class InstallCommand extends Command implements PromptsForMissingInput
                     'eslint' => 'ESLint with Prettier',
                     'https' => 'HTTPS dev server',
                     'container' => 'Containerized dev server',
+                    'proxy' => 'Reverse proxy support',
                 ],
                 hint: 'Use the space bar to select options.'
             ))->each(fn($option) => $input->setOption($option, true));
@@ -483,6 +556,11 @@ class InstallCommand extends Command implements PromptsForMissingInput
 
             $input->setOption('container', confirm(
                 label: 'Would you like a containerized dev server?',
+                default: false
+            ));
+
+            $input->setOption('proxy', confirm(
+                label: 'Would you like reverse proxy support?',
                 default: false
             ));
         }
