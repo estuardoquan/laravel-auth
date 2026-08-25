@@ -29,7 +29,7 @@ php artisan laravel-auth:install
 ```bash
 php artisan laravel-auth:install blade
 php artisan laravel-auth:install vue
-php artisan laravel-auth:install vue --typescript --container --https --dark
+php artisan laravel-auth:install vue --typescript --proxy --https
 ```
 
 | Stack       | Argument | Published                                                                                                                                                       |
@@ -41,7 +41,7 @@ php artisan laravel-auth:install vue --typescript --container --https --dark
 
 | Option         | Applies to | Effect                                                                    |
 | -------------- | ---------- | ------------------------------------------------------------------------- |
-| `--dark`       | both       | Keeps Tailwind `dark:` classes in the published views and components      |
+| `--no-dark`    | both       | Strips Tailwind `dark:` classes from the published views and components   |
 | `--typescript` | `vue`      | Publishes the `.ts` entrypoint, `resources/js/types`, and `tsconfig.json` |
 | `--ssr`        | `vue`      | Publishes the SSR entrypoint and wires Ziggy and Vite for SSR             |
 | `--eslint`     | `vue`      | Publishes `.eslintrc.cjs` and `.prettierrc`, and adds a `lint` script     |

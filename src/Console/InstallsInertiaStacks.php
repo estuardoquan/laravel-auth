@@ -126,7 +126,7 @@ trait InstallsInertiaStacks
             (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/inertia-vue/resources/js/Pages', resource_path('js/Pages'));
         }
 
-        if (! $this->option('dark')) {
+        if ($this->option('no-dark')) {
             $this->removeDarkClasses((new Finder)
                     ->in(resource_path('js'))
                     ->name('*.vue')

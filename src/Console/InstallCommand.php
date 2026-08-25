@@ -31,7 +31,7 @@ class InstallCommand extends Command implements PromptsForMissingInput
      * @var string
      */
     protected $signature = 'laravel-auth:install {stack : The development stack that should be installed (blade,vue)}
-                            {--dark : Indicate that dark mode support should be installed}
+                            {--no-dark : Indicate that dark mode support should be removed}
                             {--pest : Indicate that Pest should be installed}
                             {--ssr : Indicates if Inertia SSR support should be installed}
                             {--typescript : Indicates if TypeScript is preferred for the Inertia stack}
@@ -533,7 +533,7 @@ class InstallCommand extends Command implements PromptsForMissingInput
             collect(multiselect(
                 label: 'Would you like any optional features?',
                 options: [
-                    'dark' => 'Dark mode',
+                    'no-dark' => 'Remove dark mode',
                     'ssr' => 'Inertia SSR',
                     'typescript' => 'TypeScript',
                     'eslint' => 'ESLint with Prettier',
@@ -544,9 +544,9 @@ class InstallCommand extends Command implements PromptsForMissingInput
                 hint: 'Use the space bar to select options.'
             ))->each(fn($option) => $input->setOption($option, true));
         } elseif ($stack === 'blade') {
-            $input->setOption('dark', confirm(
+            $input->setOption('no-dark', ! confirm(
                 label: 'Would you like dark mode support?',
-                default: false
+                default: true
             ));
 
             $input->setOption('https', confirm(
@@ -568,7 +568,7 @@ class InstallCommand extends Command implements PromptsForMissingInput
         $input->setOption('pest', select(
             label: 'Which testing framework do you prefer?',
             options: ['Pest', 'PHPUnit'],
-            default: 'Pest',
+            default: 'PHPUnit',
         ) === 'Pest');
     }
 
