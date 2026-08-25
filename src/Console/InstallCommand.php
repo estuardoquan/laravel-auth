@@ -424,7 +424,7 @@ class InstallCommand extends Command implements PromptsForMissingInput
         $bootstrapApp = str_replace(
             $stubs,
             collect($stubs)->transform(
-                fn($stub) => $stub . PHP_EOL . $headers . PHP_EOL . PHP_EOL
+                fn($stub) => $stub . PHP_EOL . $headers . PHP_EOL
             )->all(),
             $bootstrapApp,
         );
