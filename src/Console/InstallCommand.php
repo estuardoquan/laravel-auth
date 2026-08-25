@@ -414,7 +414,7 @@ class InstallCommand extends Command implements PromptsForMissingInput
             . '            | Request::HEADER_X_FORWARDED_HOST' . PHP_EOL
             . '            | Request::HEADER_X_FORWARDED_PORT' . PHP_EOL
             . '            | Request::HEADER_X_FORWARDED_PROTO' . PHP_EOL
-            . '            | Request::HEADER_X_FORWARDED_AWS_ELB;';
+            . '            | Request::HEADER_X_FORWARDED_PREFIX;';
 
         $stubs = [
             '->withMiddleware(function (Middleware $middleware) {',
