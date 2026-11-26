@@ -197,16 +197,18 @@ trait InstallsInertiaStacks
             $this->configureHttps();
         }
 
-        $this->components->info('Installing and building Node dependencies.');
+        if (!$this->option('container') && !$this->option('proxy')) {
+            $this->components->info('Installing and building Node dependencies.');
 
-        if (file_exists(base_path('pnpm-lock.yaml'))) {
-            $this->runCommands(['pnpm install', 'pnpm run build']);
-        } elseif (file_exists(base_path('yarn.lock'))) {
-            $this->runCommands(['yarn install', 'yarn run build']);
-        } elseif (file_exists(base_path('bun.lock')) || file_exists(base_path('bun.lockb'))) {
-            $this->runCommands(['bun install', 'bun run build']);
-        } else {
-            $this->runCommands(['npm install', 'npm run build']);
+            if (file_exists(base_path('pnpm-lock.yaml'))) {
+                $this->runCommands(['pnpm install', 'pnpm run build']);
+            } elseif (file_exists(base_path('yarn.lock'))) {
+                $this->runCommands(['yarn install', 'yarn run build']);
+            } elseif (file_exists(base_path('bun.lock')) || file_exists(base_path('bun.lockb'))) {
+                $this->runCommands(['bun install', 'bun run build']);
+            } else {
+                $this->runCommands(['npm install', 'npm run build']);
+            }
         }
 
         $this->line('');
