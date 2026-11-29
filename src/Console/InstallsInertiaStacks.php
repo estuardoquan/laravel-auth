@@ -197,6 +197,14 @@ trait InstallsInertiaStacks
             $this->configureHttps();
         }
 
+        if ($this->option('uuid')) {
+            $this->configureUuid();
+        }
+
+        if ($this->option('passport')) {
+            $this->configurePassport();
+        }
+
         if (!$this->option('container') && !$this->option('proxy')) {
             $this->components->info('Installing and building Node dependencies.');
 

@@ -38,6 +38,8 @@ class InstallCommand extends Command implements PromptsForMissingInput
                             {--https : Indicates if the Vite dev server should be served over HTTPS}
                             {--container : Indicates if the Vite dev server should be exposed for a containerized environment}
                             {--proxy : Indicates if the application is served behind a reverse proxy, implies --container}
+                            {--passport : Indicates if the application should be configured for Laravel Passport}
+                            {--uuid : Indicates if the User model should use UUID primary keys}
                             {--composer=global : Absolute path to the Composer binary which should be used to install packages}';
 
     /**
@@ -439,6 +441,119 @@ class InstallCommand extends Command implements PromptsForMissingInput
     }
 
     /**
+     * Configure the application for Laravel Passport.
+     *
+     * @return void
+     */
+    protected function configurePassport()
+    {
+        $user = file_get_contents(app_path('Models/User.php'));
+
+        if (! Str::contains($user, 'use Laravel\Passport\HasApiTokens;')) {
+            $user = str_replace(
+                'use Illuminate\Notifications\Notifiable;',
+                'use Illuminate\Notifications\Notifiable;' . PHP_EOL
+                    . 'use Laravel\Passport\Contracts\OAuthenticatable;' . PHP_EOL
+                    . 'use Laravel\Passport\HasApiTokens;',
+                $user,
+            );
+
+            $user = str_replace(
+                'class User extends Authenticatable' . PHP_EOL,
+                'class User extends Authenticatable implements OAuthenticatable' . PHP_EOL,
+                $user,
+            );
+
+            $user = str_replace('use HasFactory,', 'use HasApiTokens, HasFactory,', $user);
+
+            file_put_contents(app_path('Models/User.php'), $user);
+        }
+
+        $auth = file_get_contents(config_path('auth.php'));
+
+        if (! Str::contains($auth, "'driver' => 'passport',")) {
+            $web = "        'web' => [" . PHP_EOL
+                . "            'driver' => 'session'," . PHP_EOL
+                . "            'provider' => 'users'," . PHP_EOL
+                . '        ],';
+
+            $api = "        'api' => [" . PHP_EOL
+                . "            'driver' => 'passport'," . PHP_EOL
+                . "            'provider' => 'users'," . PHP_EOL
+                . '        ],';
+
+            $auth = str_replace($web, $web . PHP_EOL . PHP_EOL . $api, $auth);
+
+            file_put_contents(config_path('auth.php'), $auth);
+        }
+
+        if ($this->option('uuid')) {
+            foreach (glob(database_path('migrations/*_create_oauth_*_table.php')) as $migration) {
+                $this->replaceInFile("\$table->foreignId('user_id')", "\$table->foreignUuid('user_id')", $migration);
+                $this->replaceInFile("\$table->nullableMorphs('owner')", "\$table->nullableUuidMorphs('owner')", $migration);
+            }
+        }
+
+        $provider = file_get_contents(app_path('Providers/AppServiceProvider.php'));
+
+        if (! Str::contains($provider, 'Passport::authorizationView(')) {
+            $provider = str_replace(
+                'use Illuminate\Support\ServiceProvider;',
+                'use Illuminate\Support\ServiceProvider;' . PHP_EOL
+                    . 'use Inertia\Inertia;' . PHP_EOL
+                    . 'use Laravel\Passport\Passport;',
+                $provider,
+            );
+
+            $view = '        Passport::authorizationView(' . PHP_EOL
+                . "            fn (\$parameters) => Inertia::render('Auth/OAuth/Authorize', [" . PHP_EOL
+                . "                'client' => \$parameters['client']->only(['id', 'name'])," . PHP_EOL
+                . "                'scopes' => \$parameters['scopes']," . PHP_EOL
+                . "                'authToken' => \$parameters['authToken']," . PHP_EOL
+                . '            ])' . PHP_EOL
+                . '        );' . PHP_EOL;
+
+            $provider = str_replace(
+                '        Vite::prefetch(concurrency: 3);' . PHP_EOL,
+                '        Vite::prefetch(concurrency: 3);' . PHP_EOL . PHP_EOL . $view,
+                $provider,
+            );
+
+            file_put_contents(app_path('Providers/AppServiceProvider.php'), $provider);
+        }
+    }
+
+    /**
+     * Configure the User model and the users table for UUID primary keys.
+     *
+     * @return void
+     */
+    protected function configureUuid()
+    {
+        $user = file_get_contents(app_path('Models/User.php'));
+
+        if (! Str::contains($user, 'use Illuminate\Database\Eloquent\Concerns\HasUuids;')) {
+            $user = str_replace(
+                'use Illuminate\Database\Eloquent\Factories\HasFactory;',
+                'use Illuminate\Database\Eloquent\Concerns\HasUuids;' . PHP_EOL
+                    . 'use Illuminate\Database\Eloquent\Factories\HasFactory;',
+                $user,
+            );
+
+            $user = str_replace('HasFactory, Notifiable;', 'HasFactory, HasUuids, Notifiable;', $user);
+
+            file_put_contents(app_path('Models/User.php'), $user);
+        }
+
+        $migration = database_path('migrations/0001_01_01_000000_create_users_table.php');
+
+        if (file_exists($migration)) {
+            $this->replaceInFile('$table->id();', "\$table->uuid('id')->primary();", $migration);
+            $this->replaceInFile("\$table->foreignId('user_id')", "\$table->foreignUuid('user_id')", $migration);
+        }
+    }
+
+    /**
      * Replace a given string within a given file.
      *
      * @param  string  $search
@@ -535,6 +650,8 @@ class InstallCommand extends Command implements PromptsForMissingInput
                     'https' => 'HTTPS dev server',
                     'container' => 'Containerized dev server',
                     'proxy' => 'Reverse proxy support',
+                    'passport' => 'Laravel Passport',
+                    'uuid' => 'UUID primary keys',
                 ],
                 hint: 'Use the space bar to select options.'
             ))->each(fn($option) => $input->setOption($option, true));
@@ -556,6 +673,11 @@ class InstallCommand extends Command implements PromptsForMissingInput
 
             $input->setOption('proxy', confirm(
                 label: 'Would you like reverse proxy support?',
+                default: false
+            ));
+
+            $input->setOption('uuid', confirm(
+                label: 'Would you like UUID primary keys?',
                 default: false
             ));
         }
