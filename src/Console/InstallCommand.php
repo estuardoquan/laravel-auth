@@ -13,7 +13,6 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Finder\Finder;
-use Symfony\Component\Process\PhpExecutableFinder;
 use Symfony\Component\Process\Process;
 
 use function Laravel\Prompts\confirm;
@@ -459,11 +458,7 @@ class InstallCommand extends Command implements PromptsForMissingInput
      */
     protected function phpBinary()
     {
-        if (function_exists('Illuminate\Support\php_binary')) {
-            return \Illuminate\Support\php_binary();
-        }
-
-        return (new PhpExecutableFinder)->find(false) ?: 'php';
+        return \Illuminate\Support\php_binary();
     }
 
     /**
