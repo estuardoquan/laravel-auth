@@ -441,6 +441,34 @@ class InstallCommand extends Command implements PromptsForMissingInput
     }
 
     /**
+     * Install Laravel Passport through install:api if it is not installed yet.
+     *
+     * @return bool
+     */
+    protected function ensurePassportIsInstalled()
+    {
+        $installed = fn() => $this->hasComposerPackage('laravel/passport')
+            && ! empty(glob(database_path('migrations/*_create_oauth_clients_table.php')));
+
+        if ($installed()) {
+            return true;
+        }
+
+        $this->call('install:api', [
+            '--passport' => true,
+            '--composer' => $this->option('composer'),
+        ]);
+
+        if (! $installed()) {
+            $this->components->error('Laravel Passport could not be installed.');
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * Configure the application for Laravel Passport.
      *
      * @return void

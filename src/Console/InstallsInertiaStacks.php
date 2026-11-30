@@ -24,6 +24,10 @@ trait InstallsInertiaStacks
             return 1;
         }
 
+        if ($this->option('passport') && ! $this->ensurePassportIsInstalled()) {
+            return 1;
+        }
+
         // NPM Packages...
         $this->updateNodePackages(function ($packages) {
             return [
