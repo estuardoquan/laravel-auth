@@ -549,6 +549,31 @@ class InstallCommand extends Command implements PromptsForMissingInput
 
             file_put_contents(app_path('Providers/AppServiceProvider.php'), $provider);
         }
+
+        $controller = file_get_contents(app_path('Http/Controllers/Auth/AuthenticatedSessionController.php'));
+
+        if (! Str::contains($controller, 'Inertia::location(')) {
+            $controller = str_replace(
+                'use Inertia\Response;',
+                'use Inertia\Response;' . PHP_EOL
+                    . 'use Symfony\Component\HttpFoundation\Response as SymfonyResponse;',
+                $controller,
+            );
+
+            $controller = str_replace(
+                'public function store(LoginRequest $request): RedirectResponse',
+                'public function store(LoginRequest $request): SymfonyResponse',
+                $controller,
+            );
+
+            $controller = str_replace(
+                "return redirect()->intended(route('dashboard', absolute: false));",
+                "return Inertia::location(redirect()->intended(route('dashboard', absolute: false)));",
+                $controller,
+            );
+
+            file_put_contents(app_path('Http/Controllers/Auth/AuthenticatedSessionController.php'), $controller);
+        }
     }
 
     /**
