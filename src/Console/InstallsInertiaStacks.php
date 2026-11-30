@@ -45,6 +45,12 @@ trait InstallsInertiaStacks
                 return [
                     'typescript' => '^5.6.3',
                     'vue-tsc' => '^2.0.24',
+                    '@lucide/vue' => '^1.84.0',
+                    '@vueuse/core' => '^15.1.0',
+                    'class-variance-authority' => '^0.7.1',
+                    'cn' => '^0.5.2',
+                    'reka-ui' => '^2.12.0',
+                    'tw-animate-css' => '^1.4.0',
                 ] + $packages;
             });
         }
@@ -124,6 +130,7 @@ trait InstallsInertiaStacks
             (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/inertia-vue-ts/resources/js/Layouts', resource_path('js/Layouts'));
             (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/inertia-vue-ts/resources/js/Pages', resource_path('js/Pages'));
             (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/inertia-vue-ts/resources/js/types', resource_path('js/types'));
+            (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/inertia-vue-ts/resources/js/lib', resource_path('js/lib'));
         } else {
             (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/inertia-vue/resources/js/Components', resource_path('js/Components'));
             (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/inertia-vue/resources/js/Layouts', resource_path('js/Layouts'));
@@ -160,7 +167,9 @@ trait InstallsInertiaStacks
         copy(__DIR__ . '/../../stubs/inertia-vue/vite.config.js', base_path('vite.config.js'));
 
         if ($this->option('typescript')) {
+            copy(__DIR__ . '/../../stubs/inertia-vue-ts/resources/css/app.css', resource_path('css/app.css'));
             copy(__DIR__ . '/../../stubs/inertia-vue-ts/tsconfig.json', base_path('tsconfig.json'));
+            copy(__DIR__ . '/../../stubs/inertia-vue-ts/components.json', base_path('components.json'));
             copy(__DIR__ . '/../../stubs/inertia-vue-ts/resources/js/app.ts', resource_path('js/app.ts'));
 
             if (file_exists(resource_path('js/app.js'))) {

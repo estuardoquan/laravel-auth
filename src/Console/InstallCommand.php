@@ -534,7 +534,7 @@ class InstallCommand extends Command implements PromptsForMissingInput
             );
 
             $view = '        Passport::authorizationView(' . PHP_EOL
-                . "            fn (\$parameters) => Inertia::render('Auth/OAuth/Authorize', [" . PHP_EOL
+                . "            fn (\$parameters) => Inertia::render('Auth/Authorize', [" . PHP_EOL
                 . "                'client' => \$parameters['client']->only(['id', 'name'])," . PHP_EOL
                 . "                'scopes' => \$parameters['scopes']," . PHP_EOL
                 . "                'authToken' => \$parameters['authToken']," . PHP_EOL

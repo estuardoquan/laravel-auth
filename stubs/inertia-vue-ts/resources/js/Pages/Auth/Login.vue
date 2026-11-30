@@ -29,5 +29,5 @@
 
 <script setup lang="ts">
 import { GalleryVerticalEnd } from "@lucide/vue";
-import LoginForm from "@/components/LoginForm.vue";
+import LoginForm from "@/Components/LoginForm.vue";
 </script>

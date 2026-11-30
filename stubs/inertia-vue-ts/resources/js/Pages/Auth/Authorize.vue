@@ -22,9 +22,9 @@ import {
     CardDescription,
     CardHeader,
     CardTitle,
-} from "@/components/ui/card";
+} from "@/Components/ui/card";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/Components/ui/button";
 import { router } from "@inertiajs/vue3";
 
 interface Props {

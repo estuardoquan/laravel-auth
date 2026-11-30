@@ -56,16 +56,16 @@
 <script setup lang="ts">
 import { ref, type HTMLAttributes, type Ref } from "vue";
 import { cn } from "cn";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/Components/ui/button";
 import {
     Field,
     FieldDescription,
     FieldGroup,
     FieldLabel,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+} from "@/Components/ui/field";
+import { Input } from "@/Components/ui/input";
 import { router } from "@inertiajs/vue3";
-import TextLink from "@/components/TextLink.vue";
+import TextLink from "@/Components/TextLink.vue";
 
 const email: Ref<string> = ref("");
 const password: Ref<string> = ref("");
