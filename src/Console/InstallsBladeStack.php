@@ -18,10 +18,10 @@ trait InstallsBladeStack
         // NPM Packages...
         $this->updateNodePackages(function ($packages) {
             return [
-                '@tailwindcss/forms' => '^0.5.10',
-                '@tailwindcss/vite' => '^4.0.0',
+                '@tailwindcss/forms' => '^0.5.11',
+                '@tailwindcss/vite' => '^4.3.5',
                 'alpinejs' => '^3.4.2',
-                'tailwindcss' => '^4.0.0',
+                'tailwindcss' => '^4.3.5',
             ] + $packages;
         });
 

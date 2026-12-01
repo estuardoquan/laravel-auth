@@ -31,12 +31,12 @@ trait InstallsInertiaStacks
         // NPM Packages...
         $this->updateNodePackages(function ($packages) {
             return [
-                '@inertiajs/vue3' => '^3.0',
-                '@tailwindcss/forms' => '^0.5.10',
-                '@tailwindcss/vite' => '^4.0.0',
-                '@vitejs/plugin-vue' => '^6.0.0',
-                'tailwindcss' => '^4.0.0',
-                'vue' => '^3.4.0',
+                '@inertiajs/vue3' => '^3.11',
+                '@tailwindcss/forms' => '^0.5.11',
+                '@tailwindcss/vite' => '^4.3.5',
+                '@vitejs/plugin-vue' => '^6.0.11',
+                'tailwindcss' => '^4.3.5',
+                'vue' => '^3.5.46',
             ] + $packages;
         });
 
@@ -44,7 +44,7 @@ trait InstallsInertiaStacks
             $this->updateNodePackages(function ($packages) {
                 return [
                     'typescript' => '^5.6.3',
-                    'vue-tsc' => '^2.0.24',
+                    'vue-tsc' => '^3.3.14',
                     '@lucide/vue' => '^1.84.0',
                     '@vueuse/core' => '^15.1.0',
                     'class-variance-authority' => '^0.7.1',
