@@ -574,6 +574,34 @@ class InstallCommand extends Command implements PromptsForMissingInput
 
             file_put_contents(app_path('Http/Controllers/Auth/AuthenticatedSessionController.php'), $controller);
         }
+
+        (new Filesystem)->ensureDirectoryExists(app_path('Http/Controllers/OAuth'));
+        (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/passport/app/Http/Controllers/OAuth', app_path('Http/Controllers/OAuth'));
+
+        $web = file_get_contents(base_path('routes/web.php'));
+
+        if (! Str::contains($web, 'ApproveAuthorizationController')) {
+            $web = str_replace(
+                'use App\Http\Controllers\ProfileController;',
+                'use App\Http\Controllers\OAuth\ApproveAuthorizationController;' . PHP_EOL
+                    . 'use App\Http\Controllers\OAuth\DenyAuthorizationController;' . PHP_EOL
+                    . 'use App\Http\Controllers\ProfileController;',
+                $web,
+            );
+
+            $routes = "Route::middleware(['web', 'auth'])->group(function () {" . PHP_EOL
+                . "    Route::post('/oauth/authorize', [ApproveAuthorizationController::class, 'approve'])->name('passport.authorizations.approve');" . PHP_EOL
+                . "    Route::delete('/oauth/authorize', [DenyAuthorizationController::class, 'deny'])->name('passport.authorizations.deny');" . PHP_EOL
+                . '});' . PHP_EOL . PHP_EOL;
+
+            $web = str_replace(
+                "require __DIR__.'/auth.php';",
+                $routes . "require __DIR__.'/auth.php';",
+                $web,
+            );
+
+            file_put_contents(base_path('routes/web.php'), $web);
+        }
     }
 
     /**
