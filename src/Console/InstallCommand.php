@@ -591,6 +591,38 @@ class InstallCommand extends Command implements PromptsForMissingInput
 
             file_put_contents(base_path('routes/web.php'), $web);
         }
+
+        if (! file_exists(config_path('cors.php'))) {
+            $this->call('config:publish', ['name' => 'cors']);
+        }
+
+        $cors = file_get_contents(config_path('cors.php'));
+
+        if (! Str::contains($cors, "'oauth/*'")) {
+            $cors = str_replace("'paths' => ['api/*', 'sanctum/csrf-cookie'],", "'paths' => ['api/*', 'oauth/*'],", $cors);
+
+            file_put_contents(config_path('cors.php'), $cors);
+        }
+
+        copy(__DIR__ . '/../../stubs/passport/app/Http/Controllers/Auth/AuthenticatedApiController.php', app_path('Http/Controllers/Auth/AuthenticatedApiController.php'));
+
+        $api = file_get_contents(base_path('routes/api.php'));
+
+        if (! Str::contains($api, 'AuthenticatedApiController')) {
+            $api = str_replace(
+                'use Illuminate\Http\Request;',
+                'use App\Http\Controllers\Auth\AuthenticatedApiController;' . PHP_EOL
+                    . 'use Illuminate\Http\Request;',
+                $api,
+            );
+
+            $api = rtrim($api) . PHP_EOL . PHP_EOL
+                . "Route::post('/logout', [AuthenticatedApiController::class, 'destroy'])" . PHP_EOL
+                . "    ->middleware('auth:api')" . PHP_EOL
+                . "    ->name('api.logout');" . PHP_EOL;
+
+            file_put_contents(base_path('routes/api.php'), $api);
+        }
     }
 
     /**
