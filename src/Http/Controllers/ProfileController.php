@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace EQ\Laravel\Auth\Http\Controllers;
 
-use App\Http\Requests\ProfileUpdateRequest;
+use App\Http\Controllers\Controller;
+use EQ\Laravel\Auth\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

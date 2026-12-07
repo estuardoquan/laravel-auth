@@ -550,34 +550,6 @@ class InstallCommand extends Command implements PromptsForMissingInput
             file_put_contents(app_path('Providers/AppServiceProvider.php'), $provider);
         }
 
-        $controller = file_get_contents(app_path('Http/Controllers/Auth/AuthenticatedSessionController.php'));
-
-        if (! Str::contains($controller, 'Inertia::location(')) {
-            $controller = str_replace(
-                'use Inertia\Response;',
-                'use Inertia\Response;' . PHP_EOL
-                    . 'use Symfony\Component\HttpFoundation\Response as SymfonyResponse;',
-                $controller,
-            );
-
-            $controller = str_replace(
-                'public function store(LoginRequest $request): RedirectResponse',
-                'public function store(LoginRequest $request): SymfonyResponse',
-                $controller,
-            );
-
-            $controller = str_replace(
-                "return redirect()->intended(route('dashboard', absolute: false));",
-                "return Inertia::location(redirect()->intended(route('dashboard', absolute: false)));",
-                $controller,
-            );
-
-            file_put_contents(app_path('Http/Controllers/Auth/AuthenticatedSessionController.php'), $controller);
-        }
-
-        (new Filesystem)->ensureDirectoryExists(app_path('Http/Controllers/OAuth'));
-        (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/passport/app/Http/Controllers/OAuth', app_path('Http/Controllers/OAuth'));
-
         copy(__DIR__ . '/../../stubs/passport/routes/oauth.php', base_path('routes/oauth.php'));
 
         $web = file_get_contents(base_path('routes/web.php'));
@@ -604,14 +576,12 @@ class InstallCommand extends Command implements PromptsForMissingInput
             file_put_contents(config_path('cors.php'), $cors);
         }
 
-        copy(__DIR__ . '/../../stubs/passport/app/Http/Controllers/Auth/AuthenticatedApiController.php', app_path('Http/Controllers/Auth/AuthenticatedApiController.php'));
-
         $api = file_get_contents(base_path('routes/api.php'));
 
         if (! Str::contains($api, 'AuthenticatedApiController')) {
             $api = str_replace(
                 'use Illuminate\Http\Request;',
-                'use App\Http\Controllers\Auth\AuthenticatedApiController;' . PHP_EOL
+                'use EQ\Laravel\Auth\Http\Controllers\Auth\AuthenticatedApiController;' . PHP_EOL
                     . 'use Illuminate\Http\Request;',
                 $api,
             );

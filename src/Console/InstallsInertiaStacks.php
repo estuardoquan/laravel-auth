@@ -98,14 +98,6 @@ trait InstallsInertiaStacks
         // Providers...
         (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/inertia-common/app/Providers', app_path('Providers'));
 
-        // Controllers...
-        (new Filesystem)->ensureDirectoryExists(app_path('Http/Controllers'));
-        (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/inertia-common/app/Http/Controllers', app_path('Http/Controllers'));
-
-        // Requests...
-        (new Filesystem)->ensureDirectoryExists(app_path('Http/Requests'));
-        (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/default/app/Http/Requests', app_path('Http/Requests'));
-
         // Middleware...
         $this->installMiddleware([
             '\App\Http\Middleware\HandleInertiaRequests::class',

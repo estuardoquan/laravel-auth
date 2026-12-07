@@ -1,6 +1,6 @@
 # laravel-auth — V1 integration plan and setup
 
-Refs as of 2026-12-01; [`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce) `e85f1ba` 2026-12-04; [`estuardoquan/laravel-geolocation`](https://github.com/estuardoquan/laravel-geolocation) `58c5b9b` 2026-12-05. Package state checked at [`estuardoquan/laravel-auth`](https://github.com/estuardoquan/laravel-auth) `a58d9be` on 2026-12-07.
+Refs as of 2026-12-01; [`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce) `e85f1ba` 2026-12-04; [`estuardoquan/laravel-geolocation`](https://github.com/estuardoquan/laravel-geolocation) `58c5b9b` 2026-12-05. Package state checked at [`estuardoquan/laravel-auth`](https://github.com/estuardoquan/laravel-auth) `58102a5` on 2026-12-07.
 
 ## Context
 
@@ -11,7 +11,7 @@ Refs as of 2026-12-01; [`estuardoquan/laravel-ecommerce`](https://github.com/est
 
 | Repository | Role | Ref |
 |---|---|---|
-| [`estuardoquan/laravel-auth`](https://github.com/estuardoquan/laravel-auth) | Authentication scaffolding package (Breeze fork), command `laravel-auth:install`; options in `InstallCommand::$signature` (`src/Console/InstallCommand.php`), documented in `README.md` at `a58d9be` | `a58d9be` |
+| [`estuardoquan/laravel-auth`](https://github.com/estuardoquan/laravel-auth) | Authentication scaffolding package (Breeze fork), command `laravel-auth:install`; options in `InstallCommand::$signature` (`src/Console/InstallCommand.php`), documented in `README.md` at `a58d9be`; Inertia and Passport controllers and the requests in `src/Http` | `58102a5` |
 | [`estuardoquan/ecommerce-website`](https://github.com/estuardoquan/ecommerce-website) | Compose stack and Laravel application (`laravel/`) in which the package is installed (Steps) | `eeaeb2d` |
 | [`estuardoquan/vite-plugin-https`](https://github.com/estuardoquan/vite-plugin-https) | Vite HTTPS plugin, added by `laravel-auth:install --https` as `github:estuardoquan/vite-plugin-https` | `d147ca2` |
 | [`estuardoquan/projects`](https://github.com/estuardoquan/projects) | V1 reference: `ecomm/api.bak` (backend, Laravel 12), `vue-app/app` (PKCE client). At `556a1c2` (`main`), `vue-app/` is moved to `vue-app.bak/` and a new `vue-app/` is added; `ecomm/` is unchanged | `11dc34d` |
@@ -33,10 +33,10 @@ docker compose run --rm --no-deps phpfpm composer config repositories.laravel-au
 ### Step 4: laravel-auth package
 
 ```bash
-docker compose run --rm --no-deps phpfpm composer require estuardoquan/laravel-auth:dev-main --dev
+docker compose run --rm --no-deps phpfpm composer require estuardoquan/laravel-auth:dev-main
 ```
 
-*`dev-main` resolves to `a58d9be` as of 2026-12-07. `laravel/composer.lock` at `eeaeb2d` locks `39504e5`.*
+*Without `--dev`: the routes written by the Inertia stack and by `--passport` point at controllers in the package, and the Blade stack controllers import requests from the package (Decisions); `composer install --no-dev` does not autoload `require-dev` packages. `laravel/composer.json` at `eeaeb2d`: `estuardoquan/laravel-auth` in `require-dev`; `laravel/composer.lock` locks `39504e5`.*
 
 ### Step 5: laravel-auth install
 
@@ -81,12 +81,14 @@ docker compose run --rm phpfpm php artisan migrate:fresh --seed
 ## Decisions
 
 - Passport is installed and configured by `laravel-auth:install --passport`; with `--uuid`, users and Passport user and owner relations use UUIDs.
-- The login redirect through `Inertia::location()` applies only under `--passport`.
+- Controllers of the Inertia stack (`Auth/AuthenticatedSessionController`, `Auth/ConfirmablePasswordController`, `Auth/EmailVerificationNotificationController`, `Auth/EmailVerificationPromptController`, `Auth/NewPasswordController`, `Auth/PasswordController`, `Auth/PasswordResetLinkController`, `Auth/RegisteredUserController`, `Auth/VerifyEmailController`, `ProfileController`) and of `--passport` (`Auth/AuthenticatedApiController`, `OAuth/ApproveAuthorizationController`, `OAuth/DenyAuthorizationController`) are package classes in `src/Http/Controllers`, namespace `EQ\Laravel\Auth\Http\Controllers`; not copied to the application. The route stubs `stubs/inertia-common/routes/auth.php`, `stubs/inertia-common/routes/web.php`, `stubs/passport/routes/oauth.php` and the `routes/api.php` edit of `--passport` import them. The Blade stack keeps its controllers as stubs (`stubs/default/app/Http/Controllers`).
+- Requests `Auth/LoginRequest` and `ProfileUpdateRequest` are package classes in `src/Http/Requests`, namespace `EQ\Laravel\Auth\Http\Requests`; not copied to the application. The package controllers and the Blade stack controllers `stubs/default/app/Http/Controllers/Auth/AuthenticatedSessionController.php` and `stubs/default/app/Http/Controllers/ProfileController.php` import them.
+- The login redirect through `Inertia::location()` applies to the Inertia stack (`AuthenticatedSessionController::store()`, return type `Symfony\Component\HttpFoundation\Response`), with or without `--passport`.
 - The TypeScript Vue stack of [`estuardoquan/laravel-auth`](https://github.com/estuardoquan/laravel-auth) is the shadcn-vue stack; `Auth/Login` and `Auth/Authorize` use shadcn-vue, the remaining pages are Breeze and are to be converted. Set aside: a separate `--shadcn` option and separate stub trees for shadcn-vue and Passport pages.
 - The authorization page is rendered as `Auth/Authorize`. Set aside: `Auth/OAuth/Authorize`.
 - Migrations are rebuilt with `migrate:fresh` after the install (Step 7).
 - `typescript` stays below 7 while `vue-tsc` 3 is used (Known issues 4). `src/Console/InstallsInertiaStacks.php` adds `typescript` `^5.6.3` and `vue-tsc` `^3.3.14` under `--typescript`.
-- Approve and deny controllers, `routes/oauth.php`, CORS and the API logout are installed by `laravel-auth:install --passport`. `routes/oauth.php` is required from `routes/web.php` after `auth.php`.
+- `routes/oauth.php` (approve and deny), CORS and the API logout route are installed by `laravel-auth:install --passport`; their controllers are package classes. `routes/oauth.php` is required from `routes/web.php` after `auth.php`.
 - Passport scopes (V1 `Passport::tokensCan()`): set aside; to be provided by another package. API check (`POST /api/check`): set aside.
 - Install order: `laravel-auth:install vue --typescript` runs before [`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce) `ecommerce:init` (Inertia, shadcn-vue `components.json`, `Components/ui`). Set aside: install in either order.
 - Settings controller stub and `settings/Addresses` page: [`estuardoquan/laravel-auth`](https://github.com/estuardoquan/laravel-auth), using [`estuardoquan/laravel-geolocation`](https://github.com/estuardoquan/laravel-geolocation) `AddressStoreRequest`, `StoreAddress` and `AttachAddress`; no address controller in [`estuardoquan/laravel-geolocation`](https://github.com/estuardoquan/laravel-geolocation).
@@ -104,6 +106,7 @@ docker compose run --rm phpfpm php artisan migrate:fresh --seed
    5. Upstream: TypeScript `7.1.0-beta` adds content mappers; Vue Language Tools v4 replaces `vue-tsc` with `@vue/content-mapper` (`4.0.0-alpha.5`, peer `typescript >=7.1.0-beta`). Tracking: [`vuejs/language-tools#5381`](https://github.com/vuejs/language-tools/issues/5381) ([#6121](https://github.com/vuejs/language-tools/discussions/6121) closed as duplicate).
 5. **`vite` service has no `start` script to run.** The image's `CMD` is `npm run start`. `laravel-auth:install` adds no `start` script: it edits `build` (`--typescript`, `--ssr`) and adds `lint` (`--eslint`); after Step 5 the `package.json` scripts are `build` and `dev`. `laravel/package.json` at `b711dad` has `"start": "vite"`.
 6. **`vite build` reads the HTTPS certificate.** `vite-plugin-https` reads `site.crt` and `site.key` from `VCONF_HTTPS_PATH` in its `config()` hook, which also runs for `vite build`. Unset variable: `TypeError [ERR_INVALID_ARG_TYPE]`; missing files: `ENOENT`.
+7. **Package classes reference application classes and packages outside `require`.** In `src/Http/Controllers`, the controllers other than `OAuth/*` extend `App\Http\Controllers\Controller` (Laravel skeleton). `src/Http/Controllers/Auth/RegisteredUserController.php` and `src/Http/Requests/ProfileUpdateRequest.php` import `App\Models\User`. `composer.json` `require` has no `inertiajs/inertia-laravel` or `laravel/passport`; `laravel-auth:install` requires them in the application. `phpstan.neon.dist` analyses `src` at level 0; not run on `src/Http` (no backing data).
 
 ## V1 integration plan
 
@@ -169,18 +172,11 @@ Status: pending. `landing/HomeView`, `orders/Orders`, `settings/Addresses`, `set
 
 ### Next steps
 
-#### a. Package
-
-[`estuardoquan/laravel-auth`](https://github.com/estuardoquan/laravel-auth) at `a58d9be`:
-
-- `new.patch` at the repository root: committed at `a58d9be`; its changes (Node package versions in `src/Console/InstallsBladeStack.php` and `src/Console/InstallsInertiaStacks.php`) are applied in the same commit.
-
-#### b. Deferred
+#### a. Deferred
 
 Phase 1b (JS stack), Phase 2e, Phase 6.
 
 ### Open items
 
-- [`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce) `src/Http/Controllers/Auth/` holds V1 copies of the authentication controllers, alongside the [`estuardoquan/laravel-auth`](https://github.com/estuardoquan/laravel-auth) stubs.
 - `Components/ui`: shipped as stubs, or generated with `shadcn-vue add button card input label field` after install. With the shipped `components.json`, `shadcn-vue@2.9.0` writes the same 27 files (quote style differs in `field/FieldLabel.vue` and `field/FieldSeparator.vue`); the CLI fetches components from the live registry at run time.
 - JS stack (`stubs/inertia-vue`): conversion to shadcn-vue.

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\OAuth;
+namespace EQ\Laravel\Auth\Http\Controllers\OAuth;
 
 use Illuminate\Http\Request;
 use Inertia\Inertia;
