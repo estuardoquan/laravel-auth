@@ -33,7 +33,7 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        return Inertia::location(redirect()->intended(route('dashboard', absolute: false)));
     }
 
     /**
