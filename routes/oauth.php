@@ -1,5 +1,7 @@
 <?php
 
+use EQ\Laravel\Auth\Http\Controllers\OAuth\ApproveAuthorizationController;
+use EQ\Laravel\Auth\Http\Controllers\OAuth\DenyAuthorizationController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Passport\Passport;
 
@@ -31,21 +33,28 @@ if (Passport::$deviceCodeGrantEnabled) {
 
 $guard = config('passport.guard', null);
 
-Route::middleware(['web', $guard ? 'auth:'.$guard : 'auth'])->group(function () {
+Route::middleware(['web', $guard ? 'auth:' . $guard : 'auth'])->group(function () {
     Route::post('/token/refresh', [
         'uses' => 'TransientTokenController@refresh',
         'as' => 'token.refresh',
     ]);
 
-    Route::post('/authorize', [
-        'uses' => 'ApproveAuthorizationController@approve',
-        'as' => 'authorizations.approve',
-    ]);
+    Route::post('/authorize', [ApproveAuthorizationController::class, 'approve'])
+        ->name('authorizations.approve');
 
-    Route::delete('/authorize', [
-        'uses' => 'DenyAuthorizationController@deny',
-        'as' => 'authorizations.deny',
-    ]);
+    // Route::post('/authorize', [
+    //     'uses' => 'ApproveAuthorizationController@approve',
+    //     'as' => 'authorizations.approve',
+    // ]);
+
+    Route::delete('/authorize', [DenyAuthorizationController::class, 'deny'])
+        ->name('authorizations.deny');
+
+
+    // Route::delete('/authorize', [
+    //     'uses' => 'DenyAuthorizationController@deny',
+    //     'as' => 'authorizations.deny',
+    // ]);
 
     if (Passport::$deviceCodeGrantEnabled) {
         Route::get('/device/authorize', [
@@ -116,5 +125,3 @@ Route::middleware(['web', $guard ? 'auth:'.$guard : 'auth'])->group(function () 
         ]);
     }
 });
-
-require __DIR__.'/oauth-override.php';
