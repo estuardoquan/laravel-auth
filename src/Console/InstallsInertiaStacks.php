@@ -77,7 +77,7 @@ trait InstallsInertiaStacks
                     ];
                 });
 
-                copy(__DIR__ . '/../../stubs/inertia-vue-ts/.eslintrc.cjs', base_path('.eslintrc.cjs'));
+                copy(__DIR__ . '/../../stubs/vue-ts/.eslintrc.cjs', base_path('.eslintrc.cjs'));
             } else {
                 $this->updateNodeScripts(function ($scripts) {
                     return $scripts + [
@@ -85,14 +85,14 @@ trait InstallsInertiaStacks
                     ];
                 });
 
-                copy(__DIR__ . '/../../stubs/inertia-vue/.eslintrc.cjs', base_path('.eslintrc.cjs'));
+                copy(__DIR__ . '/../../stubs/vue/.eslintrc.cjs', base_path('.eslintrc.cjs'));
             }
 
-            copy(__DIR__ . '/../../stubs/inertia-common/.prettierrc', base_path('.prettierrc'));
+            copy(__DIR__ . '/../../stubs/common/.prettierrc', base_path('.prettierrc'));
         }
 
         // Views...
-        copy(__DIR__ . '/../../stubs/inertia-vue/resources/views/app.blade.php', resource_path('views/app.blade.php'));
+        copy(__DIR__ . '/../../stubs/common/resources/views/app.blade.php', resource_path('views/app.blade.php'));
 
         @unlink(resource_path('views/welcome.blade.php'));
 
@@ -102,15 +102,11 @@ trait InstallsInertiaStacks
         (new Filesystem)->ensureDirectoryExists(resource_path('js/Pages'));
 
         if ($this->option('typescript')) {
-            (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/inertia-vue-ts/resources/js/Components', resource_path('js/Components'));
-            (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/inertia-vue-ts/resources/js/Layouts', resource_path('js/Layouts'));
-            (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/inertia-vue-ts/resources/js/Pages', resource_path('js/Pages'));
-            (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/inertia-vue-ts/resources/js/types', resource_path('js/types'));
-            (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/inertia-vue-ts/resources/js/lib', resource_path('js/lib'));
-        } else {
-            (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/inertia-vue/resources/js/Components', resource_path('js/Components'));
-            (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/inertia-vue/resources/js/Layouts', resource_path('js/Layouts'));
-            (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/inertia-vue/resources/js/Pages', resource_path('js/Pages'));
+            (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/vue-ts/resources/js/Components', resource_path('js/Components'));
+            (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/vue-ts/resources/js/Layouts', resource_path('js/Layouts'));
+            (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/vue-ts/resources/js/Pages', resource_path('js/Pages'));
+            (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/vue-ts/resources/js/types', resource_path('js/types'));
+            (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/vue-ts/resources/js/lib', resource_path('js/lib'));
         }
 
         if ($this->option('no-dark')) {
@@ -127,22 +123,22 @@ trait InstallsInertiaStacks
         }
 
         if ($this->option('pest')) {
-            (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/inertia-common/pest-tests/Feature', base_path('tests/Feature'));
+            (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/common/pest-tests/Feature', base_path('tests/Feature'));
         } else {
-            (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/inertia-common/tests/Feature', base_path('tests/Feature'));
+            (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/common/tests/Feature', base_path('tests/Feature'));
         }
 
         // Tailwind / Vite...
         (new Filesystem)->delete([base_path('tailwind.config.js'), base_path('postcss.config.js')]);
 
-        copy(__DIR__ . '/../../stubs/default/resources/css/app.css', resource_path('css/app.css'));
-        copy(__DIR__ . '/../../stubs/inertia-vue/vite.config.js', base_path('vite.config.js'));
+        copy(__DIR__ . '/../../stubs/common/resources/css/app.css', resource_path('css/app.css'));
+        copy(__DIR__ . '/../../stubs/vue/vite.config.js', base_path('vite.config.js'));
 
         if ($this->option('typescript')) {
-            copy(__DIR__ . '/../../stubs/inertia-vue-ts/resources/css/app.css', resource_path('css/app.css'));
-            copy(__DIR__ . '/../../stubs/inertia-vue-ts/tsconfig.json', base_path('tsconfig.json'));
-            copy(__DIR__ . '/../../stubs/inertia-vue-ts/components.json', base_path('components.json'));
-            copy(__DIR__ . '/../../stubs/inertia-vue-ts/resources/js/app.ts', resource_path('js/app.ts'));
+            copy(__DIR__ . '/../../stubs/vue-ts/resources/css/app.css', resource_path('css/app.css'));
+            copy(__DIR__ . '/../../stubs/vue-ts/tsconfig.json', base_path('tsconfig.json'));
+            copy(__DIR__ . '/../../stubs/vue-ts/components.json', base_path('components.json'));
+            copy(__DIR__ . '/../../stubs/vue-ts/resources/js/app.ts', resource_path('js/app.ts'));
 
             if (file_exists(resource_path('js/app.js'))) {
                 unlink(resource_path('js/app.js'));
@@ -160,8 +156,8 @@ trait InstallsInertiaStacks
             $this->replaceInFile('.js', '.ts', base_path('vite.config.js'));
             $this->replaceInFile('.js', '.ts', resource_path('views/app.blade.php'));
         } else {
-            copy(__DIR__ . '/../../stubs/inertia-common/jsconfig.json', base_path('jsconfig.json'));
-            copy(__DIR__ . '/../../stubs/inertia-vue/resources/js/app.js', resource_path('js/app.js'));
+            copy(__DIR__ . '/../../stubs/common/jsconfig.json', base_path('jsconfig.json'));
+            copy(__DIR__ . '/../../stubs/vue/resources/js/app.js', resource_path('js/app.js'));
 
             if (version_compare(Application::VERSION, '13.0.0', '>=')) {
                 $this->replaceInFile("import './bootstrap';", '', resource_path('js/app.js'));
@@ -218,10 +214,10 @@ trait InstallsInertiaStacks
         });
 
         if ($this->option('typescript')) {
-            copy(__DIR__ . '/../../stubs/inertia-vue-ts/resources/js/ssr.ts', resource_path('js/ssr.ts'));
+            copy(__DIR__ . '/../../stubs/vue-ts/resources/js/ssr.ts', resource_path('js/ssr.ts'));
             $this->replaceInFile("input: ['resources/js/app.ts'],", "input: ['resources/js/app.ts']," . PHP_EOL . "            ssr: 'resources/js/ssr.ts',", base_path('vite.config.js'));
         } else {
-            copy(__DIR__ . '/../../stubs/inertia-vue/resources/js/ssr.js', resource_path('js/ssr.js'));
+            copy(__DIR__ . '/../../stubs/vue/resources/js/ssr.js', resource_path('js/ssr.js'));
             $this->replaceInFile("input: ['resources/js/app.js'],", "input: ['resources/js/app.js']," . PHP_EOL . "            ssr: 'resources/js/ssr.js',", base_path('vite.config.js'));
         }
 

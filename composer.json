@@ -1,12 +1,11 @@
 {
     "name": "estuardoquan/laravel-auth",
-    "description": "Minimal Laravel authentication scaffolding for Blade and Inertia Vue (JavaScript and TypeScript).",
+    "description": "Minimal Laravel authentication scaffolding for Inertia Vue (JavaScript and TypeScript).",
     "keywords": [
         "laravel",
         "auth",
         "inertia",
-        "vue",
-        "blade"
+        "vue"
     ],
     "license": "MIT",
     "support": {

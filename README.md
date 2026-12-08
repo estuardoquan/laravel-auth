@@ -1,6 +1,6 @@
 # laravel-auth — V1 integration plan and setup
 
-Refs as of 2026-12-01; [`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce) `e85f1ba` 2026-12-04; [`estuardoquan/laravel-geolocation`](https://github.com/estuardoquan/laravel-geolocation) `58c5b9b` 2026-12-05. Package state checked at [`estuardoquan/laravel-auth`](https://github.com/estuardoquan/laravel-auth) `a1e12c4` on 2026-12-07.
+Refs as of 2026-12-01; [`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce) `e85f1ba` 2026-12-04; [`estuardoquan/laravel-geolocation`](https://github.com/estuardoquan/laravel-geolocation) `58c5b9b` 2026-12-05. Package state checked at [`estuardoquan/laravel-auth`](https://github.com/estuardoquan/laravel-auth) `39ccca7` on 2026-12-07.
 
 ## Context
 
@@ -11,7 +11,7 @@ Refs as of 2026-12-01; [`estuardoquan/laravel-ecommerce`](https://github.com/est
 
 | Repository | Role | Ref |
 |---|---|---|
-| [`estuardoquan/laravel-auth`](https://github.com/estuardoquan/laravel-auth) | Authentication scaffolding package (Breeze fork), command `laravel-auth:install`; options in `InstallCommand::$signature` (`src/Console/InstallCommand.php`), documented in `README.md` at `a58d9be`; Inertia and Passport controllers and the requests in `src/Http`, routes in `routes/` | `a1e12c4` |
+| [`estuardoquan/laravel-auth`](https://github.com/estuardoquan/laravel-auth) | Authentication scaffolding package (Breeze fork), command `laravel-auth:install`; options in `InstallCommand::$signature` (`src/Console/InstallCommand.php`), documented in `README.md` at `a58d9be`; Inertia and Passport controllers and the requests in `src/Http`, routes in `routes/` | `39ccca7` |
 | [`estuardoquan/ecommerce-website`](https://github.com/estuardoquan/ecommerce-website) | Compose stack and Laravel application (`laravel/`) in which the package is installed (Steps) | `eeaeb2d` |
 | [`estuardoquan/vite-plugin-https`](https://github.com/estuardoquan/vite-plugin-https) | Vite HTTPS plugin, added by `laravel-auth:install --https` as `github:estuardoquan/vite-plugin-https` | `d147ca2` |
 | [`estuardoquan/projects`](https://github.com/estuardoquan/projects) | V1 reference: `ecomm/api.bak` (backend, Laravel 12), `vue-app/app` (PKCE client). At `556a1c2` (`main`), `vue-app/` is moved to `vue-app.bak/` and a new `vue-app/` is added; `ecomm/` is unchanged | `11dc34d` |
@@ -36,7 +36,7 @@ docker compose run --rm --no-deps phpfpm composer config repositories.laravel-au
 docker compose run --rm --no-deps phpfpm composer require estuardoquan/laravel-auth:dev-main
 ```
 
-*Without `--dev`: the package registers its routes and controllers on every request, and the Blade stack controllers import requests from the package (Decisions); `composer install --no-dev` does not autoload `require-dev` packages. `laravel/composer.json` at `eeaeb2d`: `estuardoquan/laravel-auth` in `require-dev`; `laravel/composer.lock` locks `39504e5`.*
+*Without `--dev`: the package registers its routes and controllers on every request (Decisions); `composer install --no-dev` does not autoload `require-dev` packages. `laravel/composer.json` at `eeaeb2d`: `estuardoquan/laravel-auth` in `require-dev`; `laravel/composer.lock` locks `39504e5`.*
 
 ### Step 5: laravel-auth install
 
@@ -81,16 +81,17 @@ docker compose run --rm phpfpm php artisan migrate:fresh --seed
 ## Decisions
 
 - Passport is installed and configured by `laravel-auth:install`; with `--uuid`, users and Passport user and owner relations use UUIDs.
-- Controllers of the Inertia stack (`Auth/AuthenticatedSessionController`, `Auth/ConfirmablePasswordController`, `Auth/EmailVerificationNotificationController`, `Auth/EmailVerificationPromptController`, `Auth/NewPasswordController`, `Auth/PasswordController`, `Auth/PasswordResetLinkController`, `Auth/RegisteredUserController`, `Auth/VerifyEmailController`, `ProfileController`) and of Passport (`Auth/AuthenticatedApiController`, `OAuth/ApproveAuthorizationController`, `OAuth/DenyAuthorizationController`) are package classes in `src/Http/Controllers`, namespace `EQ\Laravel\Auth\Http\Controllers`; not copied to the application. The package routes `routes/auth.php`, `routes/api.php` and `routes/oauth-override.php` import them. The Blade stack keeps its controllers as stubs (`stubs/default/app/Http/Controllers`).
-- Requests `Auth/LoginRequest` and `ProfileUpdateRequest` are package classes in `src/Http/Requests`, namespace `EQ\Laravel\Auth\Http\Requests`; not copied to the application. The package controllers and the Blade stack controllers `stubs/default/app/Http/Controllers/Auth/AuthenticatedSessionController.php` and `stubs/default/app/Http/Controllers/ProfileController.php` import them.
+- Controllers of the Inertia stack (`Auth/AuthenticatedSessionController`, `Auth/ConfirmablePasswordController`, `Auth/EmailVerificationNotificationController`, `Auth/EmailVerificationPromptController`, `Auth/NewPasswordController`, `Auth/PasswordController`, `Auth/PasswordResetLinkController`, `Auth/RegisteredUserController`, `Auth/VerifyEmailController`, `ProfileController`) and of Passport (`Auth/AuthenticatedApiController`, `OAuth/ApproveAuthorizationController`, `OAuth/DenyAuthorizationController`) are package classes in `src/Http/Controllers`, namespace `EQ\Laravel\Auth\Http\Controllers`; not copied to the application. The package routes `routes/auth.php`, `routes/api.php` and `routes/oauth-override.php` import them.
+- Requests `Auth/LoginRequest` and `ProfileUpdateRequest` are package classes in `src/Http/Requests`, namespace `EQ\Laravel\Auth\Http\Requests`; not copied to the application. The package controllers import them.
 - The login redirect through `Inertia::location()` applies to the Inertia stack (`AuthenticatedSessionController::store()`, return type `Symfony\Component\HttpFoundation\Response`).
-- The package targets the Inertia stack only. Set aside: the Blade stack (`stubs/default`, `src/Console/InstallsBladeStack.php`, `blade` choice of `laravel-auth:install`), present in the code; removal not decided.
+- The package targets the Inertia Vue stack with TypeScript (`laravel-auth:install vue --typescript`). The Blade stack is removed (`src/Console/InstallsBladeStack.php`, `blade` stack argument and prompt choice, Blade stubs of `stubs/default`). The JavaScript Vue stack (without `--typescript`) is kept and not maintained: `stubs/vue` holds `.eslintrc.cjs`, `vite.config.js`, `resources/js/app.js` and `resources/js/ssr.js`, with no `Components`, `Layouts` or `Pages`; [shadcn-vue](https://shadcn-vue.com/docs/javascript) provides JavaScript components (`components.json` `typescript: false`). Set aside: conversion of the JavaScript Vue stack to shadcn-vue.
+- Stub trees: `stubs/common` (`.prettierrc`, `jsconfig.json`, `resources/css/app.css`, `resources/views/app.blade.php`, `routes/api.php`, `pest-tests/Feature` and `tests/Feature` (`Auth/PasswordUpdateTest.php`, `ProfileTest.php`)); `stubs/vue` (JavaScript branch; `vite.config.js` copied for both branches); `stubs/vue-ts` (TypeScript branch); `stubs/default` (test stubs copied by `installTests()`).
 - The TypeScript Vue stack of [`estuardoquan/laravel-auth`](https://github.com/estuardoquan/laravel-auth) is the shadcn-vue stack; `Auth/Login` and `Auth/Authorize` use shadcn-vue, the remaining pages are Breeze and are to be converted. Set aside: a separate `--shadcn` option and separate stub trees for shadcn-vue and Passport pages.
 - The authorization page is rendered as `Auth/Authorize`. Set aside: `Auth/OAuth/Authorize`.
 - Migrations are rebuilt with `migrate:fresh` after the install (Step 7).
 - `typescript` stays below 7 while `vue-tsc` 3 is used (Known issues 3). `src/Console/InstallsInertiaStacks.php` adds `typescript` `^5.6.3` and `vue-tsc` `^3.3.14` under `--typescript`.
 - CORS (`config/cors.php` `paths` `api/*`, `oauth/*`) is configured by `laravel-auth:install`; the approve, deny and API logout routes are package routes.
-- [`laravel/passport`](https://github.com/laravel/passport) is part of the package: `composer.json` `require` `laravel/passport` `^13.12`. `laravel-auth:install` sets up Passport on every install; no `--passport` option; `install:api` is not called. `configurePassport()`: `vendor:publish` of `passport-config`; `vendor:publish` of `passport-migrations` when no `*_create_oauth_clients_table.php` migration exists; `passport:keys` when `Passport::keyPath('oauth-private.key')` is absent; `User` model, `api` guard, authorization view, CORS; application `routes/api.php` created from `stubs/inertia-common/routes/api.php` (routes commented out) when absent, and registered in `bootstrap/app.php` (`api:`).
+- [`laravel/passport`](https://github.com/laravel/passport) is part of the package: `composer.json` `require` `laravel/passport` `^13.12`. `laravel-auth:install` sets up Passport on every install; no `--passport` option; `install:api` is not called. `configurePassport()`: `vendor:publish` of `passport-config`; `vendor:publish` of `passport-migrations` when no `*_create_oauth_clients_table.php` migration exists; `passport:keys` when `Passport::keyPath('oauth-private.key')` is absent; `User` model, `api` guard, authorization view, CORS; application `routes/api.php` created from `stubs/common/routes/api.php` (routes commented out) when absent, and registered in `bootstrap/app.php` (`api:`).
 - `AuthServiceProvider` is loaded on every request: not a `DeferrableProvider`; no `runningInConsole()` return in `boot()`.
 - Routes are registered by the package. `AuthServiceProvider::boot()`: `routes/auth.php` under the `web` middleware; `routes/api.php` (`POST /logout`, `api.logout`, `auth:api`) under the `api` middleware and prefix `api`. `Passport::ignoreRoutes()` in `register()`; `routes/oauth.php`, a copy of [`laravel/passport`](https://github.com/laravel/passport) `v13.12.0` `routes/web.php`, in the group of `PassportServiceProvider::registerRoutes()` (`as` `passport.`, `prefix` `config('passport.path', 'oauth')`, `namespace` `Laravel\Passport\Http\Controllers`, `middleware` `config('passport.middleware', [])`). `routes/oauth.php` ends with `require __DIR__.'/oauth-override.php';`: `POST` and `DELETE /authorize` (names `authorizations.approve`, `authorizations.deny`; middleware `web` and `auth` with `config('passport.guard')`) inside the same group, defined after and replacing the approve and deny routes of the copy. Route files are not copied to the application. Application routes load after package providers and replace package routes with the same method and URI.
 - `laravel-auth:install` writes no providers, middleware, routes or trusted proxies. `Vite::prefetch()` is added by hand to the application `AppServiceProvider`. `HandleInertiaRequests`: registered in [`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce) or in the application (not decided). Trusted proxies: configured in [`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce) or in the application (not decided).
@@ -112,11 +113,10 @@ docker compose run --rm phpfpm php artisan migrate:fresh --seed
 5. **`vite build` reads the HTTPS certificate.** `vite-plugin-https` reads `site.crt` and `site.key` from `VCONF_HTTPS_PATH` in its `config()` hook, which also runs for `vite build`. Unset variable: `TypeError [ERR_INVALID_ARG_TYPE]`; missing files: `ENOENT`.
 6. **Package classes reference application classes and packages outside `require`.** In `src/Http/Controllers`, the controllers other than `OAuth/*` extend `App\Http\Controllers\Controller` (Laravel skeleton). `src/Http/Controllers/Auth/RegisteredUserController.php` and `src/Http/Requests/ProfileUpdateRequest.php` import `App\Models\User`. `composer.json` `require` has no `inertiajs/inertia-laravel`; `laravel-auth:install` requires it in the application. `phpstan.neon.dist` analyses `src` at level 0; not run on `src/Http` (no backing data).
 7. **Passport routes copy.** `routes/oauth.php` is `laravel/passport` `v13.12.0` `routes/web.php` with `require __DIR__.'/oauth-override.php';` appended; route changes in later Passport versions are not reflected (`require` `^13.12`).
-8. **Blade stack and package routes.** The package registers the Inertia routes (`routes/auth.php`) in a Blade stack install too; the Blade stack copies `stubs/default/routes/web.php` and `stubs/default/routes/auth.php` to the application, with the same URIs and route names.
-9. **Skeleton `GET /` and the welcome view.** `laravel/laravel` `v13.11.0` `routes/web.php` defines `GET /` returning `view('welcome')`; `laravel-auth:install` deletes `resources/views/welcome.blade.php`; the application `GET /` replaces the package `GET /` (`Welcome`).
-10. **No Inertia middleware registered by the install.** `HandleInertiaRequests` and `AddLinkHeadersForPreloadedAssets` are not added to the `web` group. `Welcome.vue`, `Layouts/AuthenticatedLayout.vue` and `Profile/Partials/UpdateProfileInformationForm.vue` read the shared prop `auth.user` of `HandleInertiaRequests::share()`. `--ssr`: the Ziggy shared prop is added only when `app/Http/Middleware/HandleInertiaRequests.php` exists.
-11. **Passport setup without `install:api`.** No personal access client is created (`passport:client --personal`); `laravel-auth:install` runs no migrations (Step 7). The package API routes use the prefix `api` and do not follow `withRouting(apiPrefix: …)`.
-12. **`--proxy` without trusted proxies.** `laravel-auth:install` does not configure trusted proxies. `--proxy` writes the `server` block with `hmr` in `vite.config.js` (`configureContainer()`), skips `npm install` and `npm run build`, and sets the HTTPS `path` from `VCONF_HTTPS_PATH`. The Blade stack calls `configureProxy()` (`InstallsBladeStack.php:74`), which writes trusted proxies to `bootstrap/app.php`.
+8. **Skeleton `GET /` and the welcome view.** `laravel/laravel` `v13.11.0` `routes/web.php` defines `GET /` returning `view('welcome')`; `laravel-auth:install` deletes `resources/views/welcome.blade.php`; the application `GET /` replaces the package `GET /` (`Welcome`).
+9. **No Inertia middleware registered by the install.** `HandleInertiaRequests` and `AddLinkHeadersForPreloadedAssets` are not added to the `web` group. `Welcome.vue`, `Layouts/AuthenticatedLayout.vue` and `Profile/Partials/UpdateProfileInformationForm.vue` read the shared prop `auth.user` of `HandleInertiaRequests::share()`. `--ssr`: the Ziggy shared prop is added only when `app/Http/Middleware/HandleInertiaRequests.php` exists.
+10. **Passport setup without `install:api`.** No personal access client is created (`passport:client --personal`); `laravel-auth:install` runs no migrations (Step 7). The package API routes use the prefix `api` and do not follow `withRouting(apiPrefix: …)`.
+11. **`--proxy` without trusted proxies.** `laravel-auth:install` does not configure trusted proxies. `--proxy` writes the `server` block with `hmr` in `vite.config.js` (`configureContainer()`), skips `npm install` and `npm run build`, and sets the HTTPS `path` from `VCONF_HTTPS_PATH`.
 
 ## V1 integration plan
 
@@ -127,10 +127,10 @@ Source: [`estuardoquan/projects`](https://github.com/estuardoquan/projects) at `
 | Area | V1 | New project |
 |---|---|---|
 | Scopes | `app/Providers/AppServiceProvider.php` `Passport::tokensCan()`: `user:read`, `orders:create`, `orders:read:status` | absent; set aside (Decisions) |
-| Authorization page | `resources/ts/views/auth/AuthorizeView.vue` (shadcn-vue `Card`, `Button`) | JS stack: absent (Phase 1b) |
+| Authorization page | `resources/ts/views/auth/AuthorizeView.vue` (shadcn-vue `Card`, `Button`) | JS stack: absent; set aside (Phase 1b) |
 | API check | `POST /api/check`; `GET /api/v1/shop/check` | absent; `POST /api/check` set aside (Decisions) |
 | Pages | `resources/ts/views/`: `landing/HomeView`, `orders/Orders`, `settings/Addresses`, `settings/Appearance` | absent (Phase 6b) |
-| Frontend stack | shadcn-vue (`components.json`: style `new-york`, base colour `neutral`, icons `lucide`); sources in `resources/ts/`; Inertia resolves `./views/**/*.vue`; `lucide-vue-next` | TypeScript stack: Breeze pages not converted (Phase 6a). JS stack: no shadcn-vue (Open items) |
+| Frontend stack | shadcn-vue (`components.json`: style `new-york`, base colour `neutral`, icons `lucide`); sources in `resources/ts/`; Inertia resolves `./views/**/*.vue`; `lucide-vue-next` | TypeScript stack: Breeze pages not converted (Phase 6a). JS stack: no shadcn-vue; set aside (Decisions) |
 
 ### Phase 1: Passport consent flow
 
@@ -138,7 +138,7 @@ Target: [`estuardoquan/laravel-auth`](https://github.com/estuardoquan/laravel-au
 
 #### b. Authorization page
 
-Status: pending (deferred) for `stubs/inertia-vue`: `resources/js/Pages/Auth/Authorize.vue` absent; `configurePassport()` registers `Auth/Authorize` for both Vue stacks.
+Status: set aside for the JavaScript Vue stack (Decisions): `stubs/vue` has no `resources/js/Pages`; `configurePassport()` registers `Auth/Authorize` for both Vue stacks.
 
 ### Phase 2: API and OAuth endpoints
 
@@ -172,7 +172,7 @@ Target: [`estuardoquan/laravel-auth`](https://github.com/estuardoquan/laravel-au
 
 #### a. shadcn-vue stack
 
-Status: pending for the Breeze pages in `stubs/inertia-vue-ts/resources/js/Pages`: `Auth/ConfirmPassword`, `Auth/ForgotPassword`, `Auth/Register`, `Auth/ResetPassword`, `Auth/VerifyEmail`, `Dashboard`, `Profile/Edit` (partials `DeleteUserForm`, `UpdatePasswordForm`, `UpdateProfileInformationForm`), `Welcome`. Source: V1 `components.json`, `resources/ts/components/ui/`.
+Status: pending for the Breeze pages in `stubs/vue-ts/resources/js/Pages`: `Auth/ConfirmPassword`, `Auth/ForgotPassword`, `Auth/Register`, `Auth/ResetPassword`, `Auth/VerifyEmail`, `Dashboard`, `Profile/Edit` (partials `DeleteUserForm`, `UpdatePasswordForm`, `UpdateProfileInformationForm`), `Welcome`. Source: V1 `components.json`, `resources/ts/components/ui/`.
 
 #### b. Remaining pages
 
@@ -184,9 +184,8 @@ Status: pending. `landing/HomeView`, `orders/Orders`, `settings/Addresses`, `set
 
 #### a. Deferred
 
-Phase 1b (JS stack), Phase 2e, Phase 6. V1 settings controllers and requests removed from [`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce) at `631b29e` (`Settings/AddressController`, `Settings/PasswordController`, `Settings/ProfileController`, `Settings/AddressStoreRequest`, `Settings/ProfileUpdateRequest`).
+Phase 2e, Phase 6. V1 settings controllers and requests removed from [`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce) at `631b29e` (`Settings/AddressController`, `Settings/PasswordController`, `Settings/ProfileController`, `Settings/AddressStoreRequest`, `Settings/ProfileUpdateRequest`).
 
 ### Open items
 
 - `Components/ui`: shipped as stubs, or generated with `shadcn-vue add button card input label field` after install. With the shipped `components.json`, `shadcn-vue@2.9.0` writes the same 27 files (quote style differs in `field/FieldLabel.vue` and `field/FieldSeparator.vue`); the CLI fetches components from the live registry at run time.
-- JS stack (`stubs/inertia-vue`): conversion to shadcn-vue.

@@ -16,21 +16,20 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Process\Process;
 
-use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\multiselect;
 use function Laravel\Prompts\select;
 
 #[AsCommand(name: 'laravel-auth:install')]
 class InstallCommand extends Command implements PromptsForMissingInput
 {
-    use InstallsBladeStack, InstallsInertiaStacks;
+    use InstallsInertiaStacks;
 
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'laravel-auth:install {stack : The development stack that should be installed (blade,vue)}
+    protected $signature = 'laravel-auth:install {stack : The development stack that should be installed (vue)}
                             {--no-dark : Indicate that dark mode support should be removed}
                             {--pest : Indicate that Pest should be installed}
                             {--ssr : Indicates if Inertia SSR support should be installed}
@@ -58,11 +57,9 @@ class InstallCommand extends Command implements PromptsForMissingInput
     {
         if ($this->argument('stack') === 'vue') {
             return $this->installInertiaVueStack();
-        } elseif ($this->argument('stack') === 'blade') {
-            return $this->installBladeStack();
         }
 
-        $this->components->error('Invalid stack. Supported stacks are [blade] and [vue].');
+        $this->components->error('Invalid stack. Supported stacks are [vue].');
 
         return 1;
     }
@@ -341,68 +338,6 @@ class InstallCommand extends Command implements PromptsForMissingInput
     }
 
     /**
-     * Configure the application to run behind a reverse proxy.
-     *
-     * @return void
-     */
-    protected function configureProxy()
-    {
-        $this->configureTrustProxies();
-
-        $this->configureContainer();
-    }
-
-    /**
-     * Configure the trusted proxies for a containerized environment.
-     *
-     * @return void
-     */
-    protected function configureTrustProxies()
-    {
-        $bootstrapApp = file_get_contents(base_path('bootstrap/app.php'));
-
-        if (Str::contains($bootstrapApp, '$proxy_headers')) {
-            return;
-        }
-
-        if (! Str::contains($bootstrapApp, 'use Illuminate\Http\Request;')) {
-            $bootstrapApp = str_replace(
-                'use Illuminate\Foundation\Configuration\Middleware;',
-                'use Illuminate\Foundation\Configuration\Middleware;' . PHP_EOL . 'use Illuminate\Http\Request;',
-                $bootstrapApp,
-            );
-        }
-
-        $headers = '        $proxy_headers = Request::HEADER_X_FORWARDED_FOR' . PHP_EOL
-            . '            | Request::HEADER_X_FORWARDED_HOST' . PHP_EOL
-            . '            | Request::HEADER_X_FORWARDED_PORT' . PHP_EOL
-            . '            | Request::HEADER_X_FORWARDED_PROTO' . PHP_EOL
-            . '            | Request::HEADER_X_FORWARDED_PREFIX;';
-
-        $stubs = [
-            '->withMiddleware(function (Middleware $middleware) {',
-            '->withMiddleware(function (Middleware $middleware): void {',
-        ];
-
-        $bootstrapApp = str_replace(
-            $stubs,
-            collect($stubs)->transform(
-                fn($stub) => $stub . PHP_EOL . $headers . PHP_EOL
-            )->all(),
-            $bootstrapApp,
-        );
-
-        $bootstrapApp = str_replace(
-            '        //' . PHP_EOL . '    })' . PHP_EOL . '    ->withExceptions(',
-            "        \$middleware->trustProxies(at: '*', headers: \$proxy_headers);" . PHP_EOL
-                . PHP_EOL . '        //' . PHP_EOL . '    })' . PHP_EOL . '    ->withExceptions(',
-            $bootstrapApp,
-        );
-
-        file_put_contents(base_path('bootstrap/app.php'), $bootstrapApp);
-    }
-
-    /**
      * Configure the application for Laravel Passport.
      *
      * @return void
@@ -507,7 +442,7 @@ class InstallCommand extends Command implements PromptsForMissingInput
         }
 
         if (! file_exists(base_path('routes/api.php'))) {
-            copy(__DIR__ . '/../../stubs/inertia-common/routes/api.php', base_path('routes/api.php'));
+            copy(__DIR__ . '/../../stubs/common/routes/api.php', base_path('routes/api.php'));
         }
 
         $this->configureApiRoutes();
@@ -642,7 +577,6 @@ class InstallCommand extends Command implements PromptsForMissingInput
             'stack' => fn() => select(
                 label: 'Which Auth stack would you like to install?',
                 options: [
-                    'blade' => 'Blade with Alpine',
                     'vue' => 'Vue with Inertia',
                 ],
                 scroll: 2,
@@ -674,31 +608,6 @@ class InstallCommand extends Command implements PromptsForMissingInput
                 ],
                 hint: 'Use the space bar to select options.'
             ))->each(fn($option) => $input->setOption($option, true));
-        } elseif ($stack === 'blade') {
-            $input->setOption('no-dark', ! confirm(
-                label: 'Would you like dark mode support?',
-                default: true
-            ));
-
-            $input->setOption('https', confirm(
-                label: 'Would you like an HTTPS dev server?',
-                default: false
-            ));
-
-            $input->setOption('container', confirm(
-                label: 'Would you like a containerized dev server?',
-                default: false
-            ));
-
-            $input->setOption('proxy', confirm(
-                label: 'Would you like reverse proxy support?',
-                default: false
-            ));
-
-            $input->setOption('uuid', confirm(
-                label: 'Would you like UUID primary keys?',
-                default: false
-            ));
         }
 
         $input->setOption('pest', select(
