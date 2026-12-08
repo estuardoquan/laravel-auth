@@ -2,10 +2,11 @@
 
 namespace EQ\Laravel\Auth;
 
-use Illuminate\Contracts\Support\DeferrableProvider;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Passport\Passport;
 
-class AuthServiceProvider extends ServiceProvider implements DeferrableProvider
+class AuthServiceProvider extends ServiceProvider
 {
     /**
      * Register any application services.
@@ -14,7 +15,7 @@ class AuthServiceProvider extends ServiceProvider implements DeferrableProvider
      */
     public function register()
     {
-        //
+        Passport::ignoreRoutes();
     }
 
     /**
@@ -24,13 +25,22 @@ class AuthServiceProvider extends ServiceProvider implements DeferrableProvider
      */
     public function boot()
     {
-        if (! $this->app->runningInConsole()) {
-            return;
-        }
-
         $this->commands([
             Console\InstallCommand::class,
         ]);
+
+        Route::middleware('web')->group(function () {
+            $this->loadRoutesFrom(__DIR__ . '/../routes/web.php');
+        });
+
+        Route::group([
+            'as' => 'passport.',
+            'prefix' => config('passport.path', 'oauth'),
+            'namespace' => 'Laravel\Passport\Http\Controllers',
+            'middleware' => config('passport.middleware', []),
+        ], function () {
+            $this->loadRoutesFrom(__DIR__ . '/../routes/oauth.php');
+        });
     }
 
     /**
