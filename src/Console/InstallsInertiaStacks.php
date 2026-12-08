@@ -24,10 +24,6 @@ trait InstallsInertiaStacks
             return 1;
         }
 
-        if ($this->option('passport') && ! $this->ensurePassportIsInstalled()) {
-            return 1;
-        }
-
         // NPM Packages...
         $this->updateNodePackages(function ($packages) {
             return [
@@ -95,18 +91,6 @@ trait InstallsInertiaStacks
             copy(__DIR__ . '/../../stubs/inertia-common/.prettierrc', base_path('.prettierrc'));
         }
 
-        // Providers...
-        (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/inertia-common/app/Providers', app_path('Providers'));
-
-        // Middleware...
-        $this->installMiddleware([
-            '\App\Http\Middleware\HandleInertiaRequests::class',
-            '\Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class',
-        ]);
-
-        (new Filesystem)->ensureDirectoryExists(app_path('Http/Middleware'));
-        copy(__DIR__ . '/../../stubs/inertia-common/app/Http/Middleware/HandleInertiaRequests.php', app_path('Http/Middleware/HandleInertiaRequests.php'));
-
         // Views...
         copy(__DIR__ . '/../../stubs/inertia-vue/resources/views/app.blade.php', resource_path('views/app.blade.php'));
 
@@ -148,10 +132,6 @@ trait InstallsInertiaStacks
             (new Filesystem)->copyDirectory(__DIR__ . '/../../stubs/inertia-common/tests/Feature', base_path('tests/Feature'));
         }
 
-        // Routes...
-        copy(__DIR__ . '/../../stubs/inertia-common/routes/web.php', base_path('routes/web.php'));
-        copy(__DIR__ . '/../../stubs/inertia-common/routes/auth.php', base_path('routes/auth.php'));
-
         // Tailwind / Vite...
         (new Filesystem)->delete([base_path('tailwind.config.js'), base_path('postcss.config.js')]);
 
@@ -192,9 +172,7 @@ trait InstallsInertiaStacks
             $this->installInertiaVueSsrStack();
         }
 
-        if ($this->option('proxy')) {
-            $this->configureProxy();
-        } elseif ($this->option('container')) {
+        if ($this->option('container') || $this->option('proxy')) {
             $this->configureContainer();
         }
 
@@ -206,9 +184,7 @@ trait InstallsInertiaStacks
             $this->configureUuid();
         }
 
-        if ($this->option('passport')) {
-            $this->configurePassport();
-        }
+        $this->configurePassport();
 
         if (!$this->option('container') && !$this->option('proxy')) {
             $this->components->info('Installing and building Node dependencies.');
@@ -262,34 +238,36 @@ trait InstallsInertiaStacks
      */
     protected function configureZiggyForSsr()
     {
-        $this->replaceInFile(
-            <<<'EOT'
-            use Inertia\Middleware;
-            EOT,
-            <<<'EOT'
-            use Inertia\Middleware;
-            use Tighten\Ziggy\Ziggy;
-            EOT,
-            app_path('Http/Middleware/HandleInertiaRequests.php')
-        );
+        if (file_exists(app_path('Http/Middleware/HandleInertiaRequests.php'))) {
+            $this->replaceInFile(
+                <<<'EOT'
+                use Inertia\Middleware;
+                EOT,
+                <<<'EOT'
+                use Inertia\Middleware;
+                use Tighten\Ziggy\Ziggy;
+                EOT,
+                app_path('Http/Middleware/HandleInertiaRequests.php')
+            );
 
-        $this->replaceInFile(
-            <<<'EOT'
-                        'auth' => [
-                            'user' => $request->user(),
-                        ],
-            EOT,
-            <<<'EOT'
-                        'auth' => [
-                            'user' => $request->user(),
-                        ],
-                        'ziggy' => fn () => [
-                            ...(new Ziggy)->toArray(),
-                            'location' => $request->url(),
-                        ],
-            EOT,
-            app_path('Http/Middleware/HandleInertiaRequests.php')
-        );
+            $this->replaceInFile(
+                <<<'EOT'
+                            'auth' => [
+                                'user' => $request->user(),
+                            ],
+                EOT,
+                <<<'EOT'
+                            'auth' => [
+                                'user' => $request->user(),
+                            ],
+                            'ziggy' => fn () => [
+                                ...(new Ziggy)->toArray(),
+                                'location' => $request->url(),
+                            ],
+                EOT,
+                app_path('Http/Middleware/HandleInertiaRequests.php')
+            );
+        }
 
         if ($this->option('typescript')) {
             $this->replaceInFile(

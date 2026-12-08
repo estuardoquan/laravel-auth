@@ -33,6 +33,10 @@ class AuthServiceProvider extends ServiceProvider
             $this->loadRoutesFrom(__DIR__ . '/../routes/auth.php');
         });
 
+        Route::middleware('api')->prefix('api')->group(function () {
+            $this->loadRoutesFrom(__DIR__ . '/../routes/api.php');
+        });
+
         Route::group([
             'as' => 'passport.',
             'prefix' => config('passport.path', 'oauth'),

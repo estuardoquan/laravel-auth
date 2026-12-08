@@ -7,6 +7,7 @@ use Illuminate\Contracts\Console\PromptsForMissingInput;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
+use Laravel\Passport\Passport;
 use Pest\TestSuite;
 use RuntimeException;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -38,7 +39,6 @@ class InstallCommand extends Command implements PromptsForMissingInput
                             {--https : Indicates if the Vite dev server should be served over HTTPS}
                             {--container : Indicates if the Vite dev server should be exposed for a containerized environment}
                             {--proxy : Indicates if the application is served behind a reverse proxy, implies --container}
-                            {--passport : Indicates if the application should be configured for Laravel Passport}
                             {--uuid : Indicates if the User model should use UUID primary keys}
                             {--composer=global : Absolute path to the Composer binary which should be used to install packages}';
 
@@ -93,44 +93,6 @@ class InstallCommand extends Command implements PromptsForMissingInput
         }
 
         return true;
-    }
-
-    /**
-     * Install the given middleware names into the application.
-     *
-     * @param  array|string  $name
-     * @param  string  $group
-     * @param  string  $modifier
-     * @return void
-     */
-    protected function installMiddleware($names, $group = 'web', $modifier = 'append')
-    {
-        $bootstrapApp = file_get_contents(base_path('bootstrap/app.php'));
-
-        $names = collect(Arr::wrap($names))
-            ->filter(fn($name) => ! Str::contains($bootstrapApp, $name))
-            ->whenNotEmpty(function ($names) use ($bootstrapApp, $group, $modifier) {
-                $names = $names->map(fn($name) => "$name")->implode(',' . PHP_EOL . '            ');
-
-                $stubs = [
-                    '->withMiddleware(function (Middleware $middleware) {',
-                    '->withMiddleware(function (Middleware $middleware): void {',
-                ];
-
-                $bootstrapApp = str_replace(
-                    $stubs,
-                    collect($stubs)->transform(
-                        fn($stub) => $stub
-                            . PHP_EOL . "        \$middleware->$group($modifier: ["
-                            . PHP_EOL . "            $names,"
-                            . PHP_EOL . '        ]);'
-                            . PHP_EOL
-                    )->all(),
-                    $bootstrapApp,
-                );
-
-                file_put_contents(base_path('bootstrap/app.php'), $bootstrapApp);
-            });
     }
 
     /**
@@ -441,40 +403,22 @@ class InstallCommand extends Command implements PromptsForMissingInput
     }
 
     /**
-     * Install Laravel Passport through install:api if it is not installed yet.
-     *
-     * @return bool
-     */
-    protected function ensurePassportIsInstalled()
-    {
-        $installed = fn() => $this->hasComposerPackage('laravel/passport')
-            && ! empty(glob(database_path('migrations/*_create_oauth_clients_table.php')));
-
-        if ($installed()) {
-            return true;
-        }
-
-        $this->call('install:api', [
-            '--passport' => true,
-            '--composer' => $this->option('composer'),
-        ]);
-
-        if (! $installed()) {
-            $this->components->error('Laravel Passport could not be installed.');
-
-            return false;
-        }
-
-        return true;
-    }
-
-    /**
      * Configure the application for Laravel Passport.
      *
      * @return void
      */
     protected function configurePassport()
     {
+        $this->call('vendor:publish', ['--tag' => 'passport-config']);
+
+        if (empty(glob(database_path('migrations/*_create_oauth_clients_table.php')))) {
+            $this->call('vendor:publish', ['--tag' => 'passport-migrations']);
+        }
+
+        if (! file_exists(Passport::keyPath('oauth-private.key'))) {
+            $this->call('passport:keys');
+        }
+
         $user = file_get_contents(app_path('Models/User.php'));
 
         if (! Str::contains($user, 'use Laravel\Passport\HasApiTokens;')) {
@@ -542,26 +486,12 @@ class InstallCommand extends Command implements PromptsForMissingInput
                 . '        );' . PHP_EOL;
 
             $provider = str_replace(
-                '        Vite::prefetch(concurrency: 3);' . PHP_EOL,
-                '        Vite::prefetch(concurrency: 3);' . PHP_EOL . PHP_EOL . $view,
+                '    public function boot(): void' . PHP_EOL . '    {' . PHP_EOL,
+                '    public function boot(): void' . PHP_EOL . '    {' . PHP_EOL . $view,
                 $provider,
             );
 
             file_put_contents(app_path('Providers/AppServiceProvider.php'), $provider);
-        }
-
-        copy(__DIR__ . '/../../stubs/passport/routes/oauth.php', base_path('routes/oauth.php'));
-
-        $web = file_get_contents(base_path('routes/web.php'));
-
-        if (! Str::contains($web, "require __DIR__.'/oauth.php';")) {
-            $web = str_replace(
-                "require __DIR__.'/auth.php';",
-                "require __DIR__.'/auth.php';" . PHP_EOL . "require __DIR__.'/oauth.php';",
-                $web,
-            );
-
-            file_put_contents(base_path('routes/web.php'), $web);
         }
 
         if (! file_exists(config_path('cors.php'))) {
@@ -576,23 +506,41 @@ class InstallCommand extends Command implements PromptsForMissingInput
             file_put_contents(config_path('cors.php'), $cors);
         }
 
-        $api = file_get_contents(base_path('routes/api.php'));
-
-        if (! Str::contains($api, 'AuthenticatedApiController')) {
-            $api = str_replace(
-                'use Illuminate\Http\Request;',
-                'use EQ\Laravel\Auth\Http\Controllers\Auth\AuthenticatedApiController;' . PHP_EOL
-                    . 'use Illuminate\Http\Request;',
-                $api,
-            );
-
-            $api = rtrim($api) . PHP_EOL . PHP_EOL
-                . "Route::post('/logout', [AuthenticatedApiController::class, 'destroy'])" . PHP_EOL
-                . "    ->middleware('auth:api')" . PHP_EOL
-                . "    ->name('api.logout');" . PHP_EOL;
-
-            file_put_contents(base_path('routes/api.php'), $api);
+        if (! file_exists(base_path('routes/api.php'))) {
+            copy(__DIR__ . '/../../stubs/inertia-common/routes/api.php', base_path('routes/api.php'));
         }
+
+        $this->configureApiRoutes();
+    }
+
+    /**
+     * Register the application API routes file in "bootstrap/app.php".
+     *
+     * @return void
+     */
+    protected function configureApiRoutes()
+    {
+        $bootstrapApp = file_get_contents(base_path('bootstrap/app.php'));
+
+        if (Str::contains($bootstrapApp, "api: __DIR__.'/../routes/api.php',")) {
+            if (Str::contains($bootstrapApp, "// api: __DIR__.'/../routes/api.php',")) {
+                $this->replaceInFile('// api: ', 'api: ', base_path('bootstrap/app.php'));
+            }
+
+            return;
+        }
+
+        if (! Str::contains($bootstrapApp, "web: __DIR__.'/../routes/web.php',")) {
+            $this->components->warn('Unable to add the API routes file to [bootstrap/app.php]. Register routes/api.php manually.');
+
+            return;
+        }
+
+        $this->replaceInFile(
+            "web: __DIR__.'/../routes/web.php',",
+            "web: __DIR__.'/../routes/web.php'," . PHP_EOL . "        api: __DIR__.'/../routes/api.php',",
+            base_path('bootstrap/app.php'),
+        );
     }
 
     /**
@@ -722,7 +670,6 @@ class InstallCommand extends Command implements PromptsForMissingInput
                     'https' => 'HTTPS dev server',
                     'container' => 'Containerized dev server',
                     'proxy' => 'Reverse proxy support',
-                    'passport' => 'Laravel Passport',
                     'uuid' => 'UUID primary keys',
                 ],
                 hint: 'Use the space bar to select options.'
