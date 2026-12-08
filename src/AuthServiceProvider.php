@@ -30,7 +30,7 @@ class AuthServiceProvider extends ServiceProvider
         ]);
 
         Route::middleware('web')->group(function () {
-            $this->loadRoutesFrom(__DIR__ . '/../routes/web.php');
+            $this->loadRoutesFrom(__DIR__ . '/../routes/auth.php');
         });
 
         Route::group([
